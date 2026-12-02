@@ -50,10 +50,17 @@
     .btn-primary { background: var(--primary); color: #fff; margin-top: 8px; }
     .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
     .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
-    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .pole-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 1100px) { .pole-stats { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 600px) { .pole-stats { grid-template-columns: repeat(2, 1fr); } }
     .stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
+    .stat-box.pole-box { background: #f0fdf4; border-color: #bbf7d0; padding: 10px; }
     .stat-box .label { font-size: 0.75rem; color: var(--muted); }
+    .stat-box.pole-box .label { font-size: 0.7rem; font-weight: 600; color: #166534; }
     .stat-box .val { font-size: 1.25rem; font-weight: 700; color: #0f172a; margin-top: 2px; }
+    .stat-box.pole-box .val { font-size: 1.1rem; color: #14532d; }
     .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
     .tab { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 0.85rem; }
     .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
@@ -62,8 +69,12 @@
     th, td { border: 1px solid #e5e7eb; padding: 6px 8px; text-align: center; }
     th { background: #009900; color: #fff; position: sticky; top: 0; z-index: 2; }
     tr.fat-first td { background: #D9E1F2; }
+    tr.over-limit td { background: #fee2e2 !important; color: #991b1b; }
     .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; background: #dcfce7; color: #166534; }
+    .badge-danger { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; background: #dc2626; color: #ffffff; margin-left: 4px; }
     .alert { padding: 10px 12px; border-radius: 6px; font-size: 0.82rem; margin-bottom: 12px; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .warning-box { padding: 12px 14px; border-radius: 6px; font-size: 0.85rem; margin-bottom: 12px; background: #fef2f2; color: #991b1b; border: 1px solid #f87171; border-left: 4px solid #dc2626; display: none; }
+    .warning-box ul { margin: 6px 0 0 18px; padding: 0; }
     .error-box { padding: 10px 12px; border-radius: 6px; font-size: 0.82rem; margin-bottom: 12px; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; display: none; }
   </style>
 </head>
@@ -144,8 +155,8 @@
           <input type="number" id="maxCorePerTube" value="10" min="1" max="24" />
         </div>
         <div class="form-group">
-          <label>--</label>
-          <input type="number" id="coresPerFat" value="1" min="1" max="12" />
+          <label>Core / FAT</label>
+          <input type="number" id="coresPerFat" value="2" min="1" max="12" />
         </div>
         <div class="form-group">
           <label>Filter Pole FAT</label>
@@ -165,6 +176,16 @@
         <div class="stat-box"><div class="label">HP Uncover (Diabaikan)</div><div class="val" id="statUncover">0</div></div>
       </div>
 
+      <div class="pole-stats">
+        <div class="stat-box pole-box"><div class="label">NEW POLE 7-2.5</div><div class="val" id="poleNew725">0</div></div>
+        <div class="stat-box pole-box"><div class="label">NEW POLE 7-3</div><div class="val" id="poleNew73">0</div></div>
+        <div class="stat-box pole-box"><div class="label">NEW POLE 7-4</div><div class="val" id="poleNew74">0</div></div>
+        <div class="stat-box pole-box"><div class="label">EXISTING POLE EMR 7-2.5</div><div class="val" id="poleEmr725">0</div></div>
+        <div class="stat-box pole-box"><div class="label">EXISTING POLE EMR 7-3</div><div class="val" id="poleEmr73">0</div></div>
+        <div class="stat-box pole-box"><div class="label">EXISTING POLE EMR 7-4</div><div class="val" id="poleEmr74">0</div></div>
+      </div>
+
+      <div id="fatWarningBox" class="warning-box"></div>
       <div id="infoBox" class="alert" style="display:none;"></div>
 
       <div class="tabs">
@@ -209,6 +230,17 @@
     }
   });
 
+  const POLE_CATEGORIES = [
+    { key: 'NEW POLE 7-2.5', elId: 'poleNew725' },
+    { key: 'NEW POLE 7-3', elId: 'poleNew73' },
+    { key: 'NEW POLE 7-4', elId: 'poleNew74' },
+    { key: 'EXISTING POLE EMR 7-2.5', elId: 'poleEmr725' },
+    { key: 'EXISTING POLE EMR 7-3', elId: 'poleEmr73' },
+    { key: 'EXISTING POLE EMR 7-4', elId: 'poleEmr74' }
+  ];
+
+  const MAX_HP_PER_FAT = 16;
+
   let parsedData = {
     clusterName: '',
     fdtId: '',
@@ -218,7 +250,8 @@
     fats: [],
     rows: [],
     hpCount: 0,
-    uncoverCount: 0
+    uncoverCount: 0,
+    poleCounts: {}
   };
 
   const dropzone = document.getElementById('dropzone');
@@ -331,6 +364,16 @@
       }
     }
 
+    const poleCounts = {};
+    POLE_CATEGORIES.forEach(cat => {
+      const matchedFolders = findFoldersRecursive(docEl, n => n.trim().toUpperCase() === cat.key);
+      let count = 0;
+      matchedFolders.forEach(f => {
+        count += getDirectChildrenByTag(f, 'Placemark').length;
+      });
+      poleCounts[cat.key] = count;
+    });
+
     const poleFilter = document.getElementById('poleFilter').value.trim().toUpperCase();
     const poles = [];
     findFoldersRecursive(docEl, n => n.toUpperCase().includes('POLE') && (!poleFilter || n.toUpperCase().includes(poleFilter)))
@@ -414,7 +457,9 @@
         });
 
         const hpPlacemarks = targetHpFolder ? getDirectChildrenByTag(targetHpFolder, 'Placemark') : [];
-        totalHp += hpPlacemarks.length;
+        const hpTotalInFat = hpPlacemarks.length;
+        const isOverLimit = hpTotalInFat > MAX_HP_PER_FAT;
+        totalHp += hpTotalInFat;
 
         const c1 = globalCoreIdx + 1;
         const c2 = globalCoreIdx + cfg.coresPerFat;
@@ -434,7 +479,8 @@
           poleId: nearestPole.id,
           fatLat: fatLat,
           fatLon: fatLon,
-          hpCount: hpPlacemarks.length
+          hpCount: hpTotalInFat,
+          isOverLimit
         });
 
         hpPlacemarks.forEach((hpPm, hpIdx) => {
@@ -444,6 +490,7 @@
 
           allRows.push({
             isFatFirst: hpIdx === 0,
+            isOverLimit: fatPort > MAX_HP_PER_FAT,
             fdtTray: hpIdx === 0 ? fdtTray : '',
             fdtPort: hpIdx === 0 ? fdtPort : '',
             line: hpIdx === 0 ? lineTitle : '',
@@ -505,7 +552,7 @@
       });
     });
 
-    parsedData = { clusterName, fdtId, fdtType, fdtLat, fdtLon, fats: allFats, rows: allRows, hpCount: totalHp, uncoverCount };
+    parsedData = { clusterName, fdtId, fdtType, fdtLat, fdtLon, fats: allFats, rows: allRows, hpCount: totalHp, uncoverCount, poleCounts };
     renderUI();
   }
 
@@ -515,13 +562,33 @@
     document.getElementById('statHp').textContent = parsedData.hpCount;
     document.getElementById('statUncover').textContent = parsedData.uncoverCount;
 
+    POLE_CATEGORIES.forEach(cat => {
+      document.getElementById(cat.elId).textContent = parsedData.poleCounts[cat.key] ?? 0;
+    });
+
+    // Peringatan jika ada FAT dengan > 16 Homepass
+    const overLimitFats = parsedData.fats.filter(f => f.isOverLimit);
+    const fatWarningBox = document.getElementById('fatWarningBox');
+    if (overLimitFats.length > 0) {
+      fatWarningBox.style.display = 'block';
+      fatWarningBox.innerHTML = `
+        <strong>⚠️ Peringatan Kapasitas FAT Melebihi ${MAX_HP_PER_FAT} Homepass (${overLimitFats.length} FAT):</strong>
+        <ul>
+          ${overLimitFats.map(f => `<li><strong>${f.fatId}</strong> (${f.line}) memiliki <strong>${f.hpCount} HP</strong> (kelebihan ${f.hpCount - MAX_HP_PER_FAT} HP)</li>`).join('')}
+        </ul>
+      `;
+    } else {
+      fatWarningBox.style.display = 'none';
+      fatWarningBox.innerHTML = '';
+    }
+
     const infoBox = document.getElementById('infoBox');
     infoBox.style.display = 'block';
     infoBox.innerHTML = `<strong>Cluster Terdeteksi:</strong> ${parsedData.clusterName} | <strong>Koordinat FDT:</strong> ${parsedData.fdtLat.toFixed(6)}°, ${parsedData.fdtLon.toFixed(6)}° (${parsedData.fdtType})`;
 
     const fatTbody = document.querySelector('#fatTable tbody');
     fatTbody.innerHTML = parsedData.fats.map(f => `
-      <tr>
+      <tr class="${f.isOverLimit ? 'over-limit' : ''}">
         <td><strong>${f.fdtPort}</strong></td>
         <td>${f.line}</td>
         <td><span class="badge">${f.capacity}</span></td>
@@ -530,13 +597,16 @@
         <td>${f.coreRange}</td>
         <td>${f.poleId}</td>
         <td>${f.fatLat.toFixed(6)}, ${f.fatLon.toFixed(6)}</td>
-        <td><strong>${f.hpCount} HP</strong></td>
+        <td>
+          <strong>${f.hpCount} HP</strong>
+          ${f.isOverLimit ? `<span class="badge-danger">&gt; ${MAX_HP_PER_FAT} HP!</span>` : ''}
+        </td>
       </tr>
     `).join('');
 
     const hpTbody = document.querySelector('#previewTable tbody');
     hpTbody.innerHTML = parsedData.rows.map((r, idx) => `
-      <tr class="${r.isFatFirst ? 'fat-first' : ''}">
+      <tr class="${r.isFatFirst ? 'fat-first' : ''} ${r.isOverLimit ? 'over-limit' : ''}">
         <td>${r.fdtTray}</td>
         <td>${r.fdtPort}</td>
         <td>${r.line}</td>
@@ -656,10 +726,7 @@
       const ws = XLSX.utils.aoa_to_sheet(wsData);
       const lastRow = 7 + parsedData.rows.length;
 
-      // Freeze panes baris 1-7 dan kolom A-H (sel aktif I8)
       ws['!freeze'] = { xSplit: 8, ySplit: 7, topLeftCell: 'I8', activePane: 'bottomRight', state: 'frozen' };
-
-      // AutoFilter pada baris header ke-6 (A6:BD<lastRow>)
       ws['!autofilter'] = { ref: `A6:BD${lastRow}` };
 
       const borderStyle = {
@@ -743,4 +810,3 @@
 </script>
 </body>
 </html>
-```[cite: 2]
