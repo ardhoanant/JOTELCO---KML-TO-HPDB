@@ -241,6 +241,12 @@
 
   const MAX_HP_PER_FAT = 16;
 
+  // Indeks kolom 0-based untuk pewarnaan header baris ke-6
+  // Dark Red: M6(12), N6(13), R6(17), T6(19), V6(21), Y6(24), Z6(25), AS6(44), AT6(45)
+  const DARK_RED_COL_INDICES = new Set([12, 13, 17, 19, 21, 24, 25, 44, 45]);
+  // Purple: AL6(37), AM6(38), AN6(39), AX6(49), AY6(50), AZ6(51), BA6(52), BB6(53), BC6(54), BD6(55)
+  const PURPLE_COL_INDICES = new Set([37, 38, 39, 49, 50, 51, 52, 53, 54, 55]);
+
   let parsedData = {
     clusterName: '',
     fdtId: '',
@@ -566,7 +572,6 @@
       document.getElementById(cat.elId).textContent = parsedData.poleCounts[cat.key] ?? 0;
     });
 
-    // Peringatan jika ada FAT dengan > 16 Homepass
     const overLimitFats = parsedData.fats.filter(f => f.isOverLimit);
     const fatWarningBox = document.getElementById('fatWarningBox');
     if (overLimitFats.length > 0) {
@@ -739,8 +744,15 @@
       for (let c = 0; c < 56; c++) {
         const cellR6 = XLSX.utils.encode_cell({ r: 5, c });
         if (ws[cellR6]) {
+          let headerHex = '009900';
+          if (DARK_RED_COL_INDICES.has(c)) {
+            headerHex = '800000'; // Dark Red
+          } else if (PURPLE_COL_INDICES.has(c)) {
+            headerHex = '7030A0'; // Purple
+          }
+
           ws[cellR6].s = {
-            fill: { fgColor: { rgb: '009900' } },
+            fill: { fgColor: { rgb: headerHex } },
             font: { name: 'Calibri', bold: true, color: { rgb: 'FFFFFF' }, sz: 10 },
             alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
             border: borderStyle
