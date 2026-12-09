@@ -52,9 +52,9 @@
     .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
     @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, 1fr); } }
-    .pole-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 16px; }
-    @media (max-width: 1100px) { .pole-stats { grid-template-columns: repeat(3, 1fr); } }
-    @media (max-width: 600px) { .pole-stats { grid-template-columns: repeat(2, 1fr); } }
+    .pole-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 1100px) { .pole-stats { grid-template-columns: repeat(4, 1fr); } }
+    @media (max-width: 650px) { .pole-stats { grid-template-columns: repeat(2, 1fr); } }
     .stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
     .stat-box.pole-box { background: #f0fdf4; border-color: #bbf7d0; padding: 10px; }
     .stat-box .label { font-size: 0.75rem; color: var(--muted); }
@@ -134,6 +134,11 @@
       </div>
 
       <div class="form-group">
+        <label>Nama Cluster</label>
+        <input type="text" id="clusterNameInput" value="" placeholder="Otomatis dari KML atau isi manual" />
+      </div>
+
+      <div class="form-group">
         <label>FAT Address Default</label>
         <input type="text" id="fatAddress" value="Selo Rejo Kec. Batanghari Kabupaten Lampung Timur, Lampung 34382" />
       </div>
@@ -160,7 +165,7 @@
         </div>
         <div class="form-group">
           <label>Filter Pole FAT</label>
-          <input type="text" id="poleFilter" value="7-3" />
+          <input type="text" id="poleFilter" value="" placeholder="Semua Pole" />
         </div>
       </div>
 
@@ -180,9 +185,11 @@
         <div class="stat-box pole-box"><div class="label">NEW POLE 7-2.5</div><div class="val" id="poleNew725">0</div></div>
         <div class="stat-box pole-box"><div class="label">NEW POLE 7-3</div><div class="val" id="poleNew73">0</div></div>
         <div class="stat-box pole-box"><div class="label">NEW POLE 7-4</div><div class="val" id="poleNew74">0</div></div>
+        <div class="stat-box pole-box"><div class="label">NEW POLE 9-4</div><div class="val" id="poleNew94">0</div></div>
         <div class="stat-box pole-box"><div class="label">EXISTING POLE EMR 7-2.5</div><div class="val" id="poleEmr725">0</div></div>
         <div class="stat-box pole-box"><div class="label">EXISTING POLE EMR 7-3</div><div class="val" id="poleEmr73">0</div></div>
         <div class="stat-box pole-box"><div class="label">EXISTING POLE EMR 7-4</div><div class="val" id="poleEmr74">0</div></div>
+        <div class="stat-box pole-box"><div class="label">EXISTING POLE EMR 9-4</div><div class="val" id="poleEmr94">0</div></div>
       </div>
 
       <div id="fatWarningBox" class="warning-box"></div>
@@ -190,7 +197,7 @@
 
       <div class="tabs">
         <button type="button" class="tab active" data-tab="hp">Tabel Homepass (56 Kolom)</button>
-        <button type="button" class="tab" data-tab="fat">Ringkasan FAT & Pole 7-3</button>
+        <button type="button" class="tab" data-tab="fat">Ringkasan FAT & Semua Pole</button>
       </div>
 
       <div class="table-wrap" id="tabHp">
@@ -198,7 +205,7 @@
           <thead>
             <tr>
               <th>Tray</th><th>FDT Port</th><th>Line</th><th>Capacity</th><th>Tube</th><th>Core</th>
-              <th>FAT ID</th><th>FAT Port</th><th>Pole ID (7-3)</th><th>Pole Lat (FAT)</th><th>Pole Lon (FAT)</th>
+              <th>FAT ID</th><th>FAT Port</th><th>Pole ID</th><th>Pole Lat (FAT)</th><th>Pole Lon (FAT)</th>
               <th>Homepass Number</th><th>HP Lat</th><th>HP Lon</th><th>Block (Edit)</th><th>Street</th>
             </tr>
           </thead>
@@ -213,7 +220,7 @@
           <thead>
             <tr>
               <th>FDT Port</th><th>Line</th><th>Capacity</th><th>FAT ID</th><th>Tube</th><th>Core</th>
-              <th>Pole ID (7-3)</th><th>Koordinat FAT (Pole Lat/Lon)</th><th>Jumlah HP</th>
+              <th>Pole ID</th><th>Jenis Pole</th><th>Koordinat FAT (Pole Lat/Lon)</th><th>Jumlah HP</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -234,14 +241,15 @@
     { key: 'NEW POLE 7-2.5', elId: 'poleNew725' },
     { key: 'NEW POLE 7-3', elId: 'poleNew73' },
     { key: 'NEW POLE 7-4', elId: 'poleNew74' },
+    { key: 'NEW POLE 9-4', elId: 'poleNew94' },
     { key: 'EXISTING POLE EMR 7-2.5', elId: 'poleEmr725' },
     { key: 'EXISTING POLE EMR 7-3', elId: 'poleEmr73' },
-    { key: 'EXISTING POLE EMR 7-4', elId: 'poleEmr74' }
+    { key: 'EXISTING POLE EMR 7-4', elId: 'poleEmr74' },
+    { key: 'EXISTING POLE EMR 9-4', elId: 'poleEmr94' }
   ];
 
   const MAX_HP_PER_FAT = 16;
 
-  // Indeks kolom 0-based untuk pewarnaan header baris ke-6
   // Dark Red: M6(12), N6(13), R6(17), T6(19), V6(21), Y6(24), Z6(25), AS6(44), AT6(45)
   const DARK_RED_COL_INDICES = new Set([12, 13, 17, 19, 21, 24, 25, 44, 45]);
   // Purple: AL6(37), AM6(38), AN6(39), AX6(49), AY6(50), AZ6(51), BA6(52), BB6(53), BC6(54), BD6(55)
@@ -276,9 +284,9 @@
     if (e.target.files.length) handleFile(e.target.files[0]);
   });
 
-  ['region','oltCode','regency','district','subdistrict','postalCode','fatAddress','addrPrefix','streetName','maxCorePerTube','coresPerFat','poleFilter']
+  ['region','oltCode','regency','district','subdistrict','postalCode','clusterNameInput','fatAddress','addrPrefix','streetName','maxCorePerTube','coresPerFat','poleFilter']
     .forEach(id => document.getElementById(id).addEventListener('input', () => {
-      if (rawKmlText) processKML(rawKmlText);
+      if (rawKmlText) processKML(rawKmlText, false);
     }));
 
   document.querySelectorAll('.tab').forEach(btn => {
@@ -296,7 +304,7 @@
     const reader = new FileReader();
     reader.onload = e => {
       rawKmlText = e.target.result;
-      processKML(rawKmlText);
+      processKML(rawKmlText, true);
     };
     reader.readAsText(file);
   }
@@ -347,14 +355,20 @@
     return null;
   }
 
-  function processKML(xmlText) {
+  function processKML(xmlText, isNewFile = false) {
     const parser = new DOMParser();
     const doc = parser.parseFromString(xmlText, 'text/xml');
     const docEl = doc.querySelector('Document');
     if (!docEl) return alert('Format KML tidak valid.');
 
     const rawDocName = getChildText(docEl, 'name');
-    const clusterName = rawDocName.includes('-') ? rawDocName.split('-').slice(1).join('-').trim() : rawDocName;
+    const detectedClusterName = rawDocName.includes('-') ? rawDocName.split('-').slice(1).join('-').trim() : rawDocName;
+
+    const clusterInputEl = document.getElementById('clusterNameInput');
+    if (isNewFile) {
+      clusterInputEl.value = detectedClusterName;
+    }
+    const clusterName = clusterInputEl.value.trim() || detectedClusterName;
 
     let fdtId = '', fdtType = '48C', fdtLat = 0, fdtLon = 0;
     const fdtFolders = findFoldersRecursive(docEl, n => n.toUpperCase() === 'FDT');
@@ -483,6 +497,7 @@
           tube: tube1,
           coreRange: `${core1} - ${core2}`,
           poleId: nearestPole.id,
+          poleType: nearestPole.type,
           fatLat: fatLat,
           fatLon: fatLon,
           hpCount: hpTotalInFat,
@@ -589,7 +604,7 @@
 
     const infoBox = document.getElementById('infoBox');
     infoBox.style.display = 'block';
-    infoBox.innerHTML = `<strong>Cluster Terdeteksi:</strong> ${parsedData.clusterName} | <strong>Koordinat FDT:</strong> ${parsedData.fdtLat.toFixed(6)}°, ${parsedData.fdtLon.toFixed(6)}° (${parsedData.fdtType})`;
+    infoBox.innerHTML = `<strong>Nama Cluster:</strong> ${parsedData.clusterName} | <strong>Koordinat FDT:</strong> ${parsedData.fdtLat.toFixed(6)}°, ${parsedData.fdtLon.toFixed(6)}° (${parsedData.fdtType})`;
 
     const fatTbody = document.querySelector('#fatTable tbody');
     fatTbody.innerHTML = parsedData.fats.map(f => `
@@ -601,6 +616,7 @@
         <td>${f.tube}</td>
         <td>${f.coreRange}</td>
         <td>${f.poleId}</td>
+        <td>${f.poleType || '-'}</td>
         <td>${f.fatLat.toFixed(6)}, ${f.fatLon.toFixed(6)}</td>
         <td>
           <strong>${f.hpCount} HP</strong>
@@ -643,11 +659,12 @@
     try {
       const wb = XLSX.utils.book_new();
       const wsData = [];
+      const activeClusterName = document.getElementById('clusterNameInput').value.trim() || parsedData.clusterName;
 
       const r1 = new Array(56).fill(null); r1[0] = 'FIBER CORE ASSIGNMENT ';
       const r2 = new Array(56).fill(null); r2[0] = 'Region'; r2[2] = `: ${document.getElementById('region').value.trim()}`; r2[11] = 'FDT TYPE'; r2[12] = ':'; r2[13] = ` ${parsedData.fdtType}`;
       const r3 = new Array(56).fill(null); r3[0] = 'OLT / Feeder Line'; r3[2] = `: ${document.getElementById('oltCode').value.trim()}`; r3[11] = 'HP / Construction type'; r3[12] = ':'; r3[13] = `${parsedData.hpCount} HP /Aerial`;
-      const r4 = new Array(56).fill(null); r4[0] = 'Cluster Name'; r4[2] = `: ${parsedData.clusterName}`; r4[11] = 'Distance From OLT'; r4[12] = ':'; r4[13] = '-m';
+      const r4 = new Array(56).fill(null); r4[0] = 'Cluster Name'; r4[2] = `: ${activeClusterName}`; r4[11] = 'Distance From OLT'; r4[12] = ':'; r4[13] = '-m';
       const r5 = new Array(56).fill(null); r5[0] = 'FDT ID'; r5[2] = `: ${parsedData.fdtId}`; r5[11] = 'COORDINATE FDT'; r5[12] = ':'; r5[13] = ` ${parsedData.fdtLat.toFixed(6)}° ${parsedData.fdtLon.toFixed(6)}°`;
 
       const r6 = [
@@ -702,8 +719,8 @@
           null,
           r.Area,
           null,
-          r.Clustername,
-          r.Commercial_name,
+          activeClusterName,
+          activeClusterName,
           null, null,
           r.address_prefix,
           r.street,
@@ -746,9 +763,9 @@
         if (ws[cellR6]) {
           let headerHex = '009900';
           if (DARK_RED_COL_INDICES.has(c)) {
-            headerHex = '800000'; // Dark Red
+            headerHex = '800000';
           } else if (PURPLE_COL_INDICES.has(c)) {
-            headerHex = '7030A0'; // Purple
+            headerHex = '7030A0';
           }
 
           ws[cellR6].s = {
